@@ -7,8 +7,15 @@ A 3D concept model of the hookt smart hook: a double-action scaffold snap hook w
 ## What you can do on the page
 
 - Turn and zoom the model.
-- Step through four states: closed and locked, lock released, gate open, gate jammed.
+- Step through six situations: hooked and locked, lock released, gate open, gate jammed, dangling, and lying on the floor.
+- Watch the pod's four readings change: distance sensor, gate, lock and motion sensor.
 - Look inside the sensor pod, or pull it apart.
+
+## How the pod decides
+
+- The distance sensor looks up into the hook from the top of the pod. A tube in the hook shortens its reading from about 140 mm to about 90 mm.
+- The hook counts as hooked only when something is inside it, the gate is closed and the lock is engaged.
+- The motion sensor feels which way is down and whether the hook is moving. That tells a dangling hook from one left lying flat.
 
 ## How it is built
 

@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hookt smart hook</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* Layout: the 3D stage comes first; one quiet column of controls and notes sits beside it (wide) or below it (phone). */
+  --galv: #E2E6E7;
+  --paper: #F4F5F4;
+  --ink: #17262B;
+  --ink-soft: #51636A;
+  --line: #BFC7CA;
+  --teal: #0F7F6B;
+  --safe: #2A8A3C;
+  --danger: #C5342C;
+  --on-fill: #FFFFFF;
+  --display: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
+  --body: "Barlow", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --galv: #1B2529;
+    --paper: #121A1D;
+    --ink: #E5ECEA;
+    --ink-soft: #9DB0B4;
+    --line: #36454B;
+    --teal: #3FC4A8;
+    --safe: #2F9A45;
+    --danger: #D8473E;
+    --on-fill: #FFFFFF;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --galv: #1B2529;
+  --paper: #121A1D;
+  --ink: #E5ECEA;
+  --ink-soft: #9DB0B4;
+  --line: #36454B;
+  --teal: #3FC4A8;
+  --safe: #2F9A45;
+  --danger: #D8473E;
+  --on-fill: #FFFFFF;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--body);
+  -webkit-text-size-adjust: 100%;
+}
+.app { min-height: 100%; display: flex; flex-direction: column; }
+.top {
+  display: flex; align-items: baseline; gap: 12px;
+  padding: 12px 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.brand { font: 600 28px/1 var(--display); color: var(--teal); letter-spacing: 0.01em; }
+.top h1 { margin: 0; font: 500 15px/1.2 var(--body); color: var(--ink-soft); text-wrap: balance; }
+.work { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 0; }
+.stage {
+  position: relative; overflow: hidden;
+  background: var(--galv);
+  height: min(66vh, 640px); height: min(66svh, 640px); min-height: 380px;
+  border-bottom: 1px solid var(--line);
+}
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#leaders, #labels { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#leaders line { stroke: var(--ink-soft); stroke-width: 1; }
+#leaders circle { fill: var(--ink); }
+.lab {
+  position: absolute; left: 0; top: 0;
+  font: 500 12.5px/1.2 var(--body); color: var(--ink);
+  background: var(--paper); border: 1px solid var(--line); border-radius: 4px;
+  padding: 3px 7px; white-space: nowrap; will-change: transform;
+}
+.status { position: absolute; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; pointer-events: none; }
+.tag {
+  position: relative;
+  font: 600 21px/1.1 var(--display); letter-spacing: 0.01em; color: var(--on-fill);
+  background: var(--safe);
+  padding: 8px 14px 8px 32px; border-radius: 5px;
+}
+.tag::before {
+  content: ""; position: absolute; left: 11px; top: 50%; width: 10px; height: 10px; margin-top: -5px;
+  border-radius: 50%; background: var(--galv);
+}
+.tag.bad { background: var(--danger); }
+.reads { display: flex; flex-direction: column; gap: 3px; margin-left: -6px; padding: 3px 8px 4px 6px; border-radius: 4px; background: var(--galv); }
+.read { margin: 0; font: 500 13px/1.35 var(--body); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.hint { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); margin: 0; padding: 2px 6px; border-radius: 4px; background: var(--galv); font: 400 13px/1.3 var(--body); color: var(--ink-soft); pointer-events: none; }
+.nogl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; background: var(--galv); }
+.nogl[hidden] { display: none; }
+.panel { display: flex; flex-direction: column; gap: 22px; padding: 18px 16px 28px; }
+.group h2 { margin: 0 0 8px; font: 600 13px/1.2 var(--body); color: var(--ink-soft); }
+.seg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+button {
+  font: 500 14.5px/1.2 var(--body); color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 6px;
+  padding: 10px 11px; text-align: left; cursor: pointer;
+  display: flex; align-items: center; gap: 8px;
+}
+button:hover { border-color: var(--ink-soft); }
+button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); }
+.dot.ok { background: var(--safe); }
+.switches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.switches button { border-radius: 999px; padding: 8px 13px; }
+.switches button::before {
+  content: ""; flex: none; width: 9px; height: 9px; border-radius: 2px; border: 1.5px solid currentColor;
+}
+.switches button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); color: var(--paper); }
+.switches button[aria-pressed="true"]::before { background: currentColor; }
+.notes ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-width: 62ch; }
+.notes li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; font-size: 15px; line-height: 1.45; }
+.key { width: 14px; height: 14px; border-radius: 3px; margin-top: 4px; border: 1px solid var(--line); }
+.fine { margin: 14px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); max-width: 62ch; }
+@media (min-width: 900px) {
+  .app { height: 100%; }
+  .work { grid-template-columns: minmax(0, 1fr) 372px; }
+  .stage { height: auto; min-height: 0; border-bottom: 0; border-right: 1px solid var(--line); }
+  .panel { overflow: auto; padding: 22px 22px 28px; }
+  .tag { font-size: 24px; }
+  .lab { font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">hookt</div>
+    <h1>Smart hook concept model</h1>
+  </header>
+  <main class="work">
+    <section class="stage" id="stage" aria-label="3D model of the hookt smart hook">
+      <canvas id="view"></canvas>
+      <svg id="leaders" aria-hidden="true"></svg>
+      <div id="labels" aria-hidden="true"></div>
+      <div class="status">
+        <div class="tag" id="tag" role="status" aria-live="polite">Closed and locked</div>
+        <div class="reads">
+          <p class="read" id="readGate">Gate closed</p>
+          <p class="read" id="readLock">Lock engaged</p>
+        </div>
+      </div>
+      <p class="hint" id="hint">Drag to turn it. Pinch or scroll to zoom.</p>
+      <div class="nogl" id="nogl" hidden>This model needs WebGL. Open the page in a current browser to see it.</div>
+    </section>
+    <section class="panel">
+      <div class="group">
+        <h2>Hook state</h2>
+        <div class="seg" id="states">
+          <button type="button" id="st0" data-state="0" aria-pressed="true"><span class="dot ok"></span>Closed and locked</button>
+          <button type="button" id="st1" data-state="1" aria-pressed="false"><span class="dot"></span>Lock released</button>
+          <button type="button" id="st2" data-state="2" aria-pressed="false"><span class="dot"></span>Gate open</button>
+          <button type="button" id="st3" data-state="3" aria-pressed="false"><span class="dot"></span>Gate jammed</button>
+        </div>
+        <div class="switches">
+          <button type="button" id="swPlay" aria-pressed="true">Play the sequence</button>
+        </div>
+      </div>
+      <div class="group">
+        <h2>View</h2>
+        <div class="seg" id="views">
+          <button type="button" id="vwHook" data-view="hook" aria-pressed="true">Whole hook</button>
+          <button type="button" id="vwPod" data-view="pod" aria-pressed="false">Sensor pod</button>
+        </div>
+        <div class="switches">
+          <button type="button" id="swInside" aria-pressed="false">See inside the pod</button>
+          <button type="button" id="swApart" aria-pressed="false">Pull the pod apart</button>
+          <button type="button" id="swLabels" aria-pressed="true">Labels</button>
+        </div>
+      </div>
+      <div class="group notes">
+        <h2>What you are looking at</h2>
+        <ul>
+          <li><span class="key" style="background:#BABEC2"></span><span>A double-action scaffold snap hook in forged steel, hanging on a 48.6 mm scaffold tube. To open it you squeeze the lock lever on the back, then push the gate in.</span></li>
+          <li><span class="key" style="background:#C7A044"></span><span>The gate and the lock lever. Each carries a small magnet near its pivot.</span></li>
+          <li><span class="key" style="background:#0F7F6B"></span><span>The hookt sensor pod. Two magnetic sensors sit over those magnets, so the pod knows when the gate is fully closed and the lock is back in place. A coin cell powers it and a radio reports to the unit the worker wears.</span></li>
+          <li><span class="key" style="background:#2A8A3C"></span><span>The status light. It is green only when the gate is closed and the lock is engaged. A gate held open by grit shows red, even though the hook looks clipped on.</span></li>
+        </ul>
+        <p class="fine">Sizes follow a typical forged steel scaffold hook: about 244 mm long and 130 mm wide, with a gate opening near 65 mm and a 25 mm eye. The pod is a concept. It has not been engineered, tested or certified.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), canvas = $('view');
+const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+} catch (err) {
+  $('nogl').hidden = false;
+  throw err;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const ENV_LIGHT = 0.6; // room light level, set so zinc-plated steel reads as metal and not as white
+scene.environmentIntensity = ENV_LIGHT;
+const camera = new THREE.PerspectiveCamera(30, 1, 5, 6000);
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.4); keyLight.position.set(180, 420, 380); scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0xffffff, 0.6); rimLight.position.set(-300, 120, -260); scene.add(rimLight);
+
+/* ---------- materials (all sizes in millimetres) ---------- */
+const std = o => new THREE.MeshStandardMaterial(o);
+const M = {
+  steel: std({ color: 0xb2b8bd, metalness: 1, roughness: 0.42 }),
+  steelWeb: std({ color: 0xa2a8ad, metalness: 1, roughness: 0.56 }),
+  zinc: std({ color: 0xc7a044, metalness: 1, roughness: 0.4 }),
+  rivet: std({ color: 0xdadde0, metalness: 1, roughness: 0.25 }),
+  dark: std({ color: 0x1b1e21, metalness: 0.2, roughness: 0.6 }),
+  tube: std({ color: 0xd0d5da, metalness: 0.9, roughness: 0.6 }),
+  shell: std({ color: 0x0c6c5b, metalness: 0, roughness: 0.55 }),
+  door: std({ color: 0x09584b, metalness: 0, roughness: 0.55 }),
+  back: std({ color: 0x31383c, metalness: 0, roughness: 0.7 }),
+  gasket: std({ color: 0xe57a2e, metalness: 0, roughness: 0.8 }),
+  pcbEdge: std({ color: 0x1a4a30, roughness: 0.6 }),
+  ic: std({ color: 0x141618, roughness: 0.45 }),
+  can: std({ color: 0xd3d6d9, metalness: 1, roughness: 0.3 }),
+  ceramic: std({ color: 0xe8e4d8, roughness: 0.6 }),
+  modulePcb: std({ color: 0x1d3f6e, roughness: 0.5 }),
+  tan: std({ color: 0xb08d5b, roughness: 0.6 }),
+  cell: std({ color: 0xdfe2e6, metalness: 1, roughness: 0.22 }),
+  rope: std({ color: 0xe9e2cf, roughness: 1 }),
+  sleeve: std({ color: 0x17191b, roughness: 0.35 }),
+  grit: std({ color: 0x8b8176, roughness: 1 }),
+  rubber: std({ color: 0x23282b, roughness: 0.9 }),
+  led: std({ color: 0x33d17a, emissive: 0x33d17a, emissiveIntensity: 2.2, roughness: 0.3 }),
+  pipe: std({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.1, depthWrite: false })
+};
+
+/* ---------- geometry helpers ---------- */
+const mesh = (geo, mat, parent) => { const o = new THREE.Mesh(geo, mat); parent.add(o); return o; };
+const cylZ = (r, len, seg = 32) => { const g = new THREE.CylinderGeometry(r, r, len, seg); g.rotateX(Math.PI / 2); return g; };
+const boxAt = (w, h, d, x, y, z, mat, parent) => { const o = mesh(new THREE.BoxGeometry(w, h, d), mat, parent); o.position.set(x, y, z); return o; };
+const cylAt = (r, len, x, y, z, mat, parent, seg = 32) => { const o = mesh(cylZ(r, len, seg), mat, parent); o.position.set(x, y, z); return o; };
+function poly(points) {
+  const s = new THREE.Shape();
+  points.forEach((p, i) => { if (i) s.lineTo(p[0], p[1]); else s.moveTo(p[0], p[1]); });
+  s.closePath();
+  return s;
+}
+function extrude(shape, depth, z0, bevel = 0) {
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: depth - 2 * bevel, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, curveSegments: 20
+  });
+  g.translate(0, 0, z0 + bevel);
+  return g;
+}
+function roundedPoly(pts, r) {
+  const s = new THREE.Shape(), n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+    const v1 = new THREE.Vector2(p0[0] - p1[0], p0[1] - p1[1]).normalize();
+    const v2 = new THREE.Vector2(p2[0] - p1[0], p2[1] - p1[1]).normalize();
+    const a = [p1[0] + v1.x * r, p1[1] + v1.y * r], b = [p1[0] + v2.x * r, p1[1] + v2.y * r];
+    if (i === 0) s.moveTo(a[0], a[1]); else s.lineTo(a[0], a[1]);
+    s.quadraticCurveTo(p1[0], p1[1], b[0], b[1]);
+  }
+  s.closePath();
+  return s;
+}
+function insetPoly(pts, d) {
+  const n = pts.length, lines = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    lines.push({ px: a[0] - dy / L * d, py: a[1] + dx / L * d, dx, dy });
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const l1 = lines[(i + n - 1) % n], l2 = lines[i];
+    const den = l1.dx * l2.dy - l1.dy * l2.dx;
+    const t = ((l2.px - l1.px) * l2.dy - (l2.py - l1.py) * l2.dx) / den;
+    out.push([l1.px + l1.dx * t, l1.py + l1.dy * t]);
+  }
+  return out;
+}
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+/* ---------- the hook ---------- */
+const hook = new THREE.Group(); scene.add(hook);
+const G = { x: 10, y: 36 };      // gate pivot
+const L = { x: -8, y: 30 };      // lock lever pivot
+const GATE_SWING_DEG = 36.8;                     // tip travels 65 mm, the gate opening
+const GATE_REST = -0.4637, GATE_OPEN = GATE_SWING_DEG * Math.PI / 180;
+const LOCK_REST = 0.384, LOCK_SQUEEZE = 0.157;   // 9 degrees
+const JAM = 7 / GATE_SWING_DEG;                  // grit holds the gate 7 degrees open
+
+(function buildBody() {
+  const CL = [[0, 19], [-2, 40], [-8, 70], [-17, 100], [-24, 130], [-27, 158], [-24, 184], [-8, 207], [20, 216], [48, 207], [66, 187], [71, 163], [67, 146], [60, 136]];
+  const curve = new THREE.CatmullRomCurve3(CL.map(p => new THREE.Vector3(p[0], p[1], 0)), false, 'centripetal');
+  const N = 220, P = curve.getSpacedPoints(N);
+  const keys = [[0, 9.5], [0.14, 9.5], [0.3, 8.6], [0.82, 8.6], [0.94, 7.2], [1, 5.6]];
+  const hw = u => {
+    for (let i = 1; i < keys.length; i++) {
+      if (u <= keys[i][0]) { const a = keys[i - 1], b = keys[i]; return a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]); }
+    }
+    return keys[keys.length - 1][1];
+  };
+  const T = [];
+  for (let i = 0; i <= N; i++) {
+    const a = P[Math.max(0, i - 1)], b = P[Math.min(N, i + 1)];
+    T.push(new THREE.Vector2(b.x - a.x, b.y - a.y).normalize());
+  }
+  function outline(inset, i0, i1, capStart) {
+    const left = [], right = [];
+    for (let i = i0; i <= i1; i++) {
+      const h = Math.max(0.5, hw(i / N) - inset), nx = -T[i].y, ny = T[i].x;
+      left.push([P[i].x + nx * h, P[i].y + ny * h]);
+      right.push([P[i].x - nx * h, P[i].y - ny * h]);
+    }
+    const pts = left.slice();
+    let h = Math.max(0.5, hw(i1 / N) - inset), t = T[i1];
+    for (let k = 1; k < 8; k++) {
+      const a = Math.PI * k / 8, c = Math.cos(a), s = Math.sin(a);
+      pts.push([P[i1].x + h * (c * -t.y + s * t.x), P[i1].y + h * (c * t.x + s * t.y)]);
+    }
+    for (let i = right.length - 1; i >= 0; i--) pts.push(right[i]);
+    if (capStart) {
+      h = Math.max(0.5, hw(i0 / N) - inset); t = T[i0];
+      for (let k = 1; k < 8; k++) {
+        const a = Math.PI * k / 8, c = Math.cos(a), s = Math.sin(a);
+        pts.push([P[i0].x + h * (c * t.y - s * t.x), P[i0].y + h * (-c * t.x - s * t.y)]);
+      }
+    }
+    return pts;
+  }
+  const outerPts = outline(1.0, 0, N, false);
+  const rim = poly(outerPts);
+  rim.holes.push(poly(outline(4.4, 8, N - 26, true)));
+  mesh(extrude(rim, 12, -6, 1.0), M.steel, hook);
+  mesh(extrude(poly(outerPts), 4.4, -2.2), M.steelWeb, hook);
+
+  const eye = new THREE.Shape(); eye.absarc(0, 0, 19.5, 0, Math.PI * 2, false);
+  const eyeHole = new THREE.Path(); eyeHole.absarc(0, 0, 13.5, 0, Math.PI * 2, true);
+  eye.holes.push(eyeHole);
+  mesh(extrude(eye, 12, -6, 1.0), M.steel, hook);
+
+  cylAt(9, 12, G.x, G.y, 0, M.steel, hook);
+  cylAt(8.5, 12, L.x, L.y, 0, M.steel, hook);
+})();
+
+/* magnet carrier that rides on a lever, plus its see-through marker */
+const magnetTex = canvasTex(128, 128, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  g.beginPath(); g.arc(64, 64, 56, Math.PI / 2, Math.PI * 1.5); g.closePath(); g.fillStyle = '#E5484D'; g.fill();
+  g.beginPath(); g.arc(64, 64, 56, -Math.PI / 2, Math.PI / 2); g.closePath(); g.fillStyle = '#3B82F6'; g.fill();
+  g.beginPath(); g.arc(64, 64, 56, 0, Math.PI * 2); g.lineWidth = 8; g.strokeStyle = '#FFFFFF'; g.stroke();
+});
+const xray = [];
+function addMagnet(group) {
+  boxAt(9, 9, 3, 0, 16, 10.5, M.dark, group);
+  cylAt(3, 1.2, 0, 16, 11.7, M.rivet, group);
+  const mark = mesh(new THREE.CircleGeometry(3.6, 32), new THREE.MeshBasicMaterial({ map: magnetTex, transparent: true, depthTest: false, depthWrite: false }), group);
+  mark.position.set(0, 16, 12.4); mark.renderOrder = 60; mark.visible = false;
+  xray.push(mark);
+}
+
+const gate = new THREE.Group(); gate.position.set(G.x, G.y, 0); gate.rotation.z = GATE_REST; hook.add(gate);
+(function buildGate() {
+  const fl = [[7.5, 4], [6.3, 40], [5.8, 100], [5, 109], [2.2, 113.5], [-1.5, 114.5], [-4.5, 111.5], [-5.2, 100], [-5.2, 40], [-7.5, 8], [-8.8, -2], [-7, -7.5], [-3, -10], [2, -10], [6.5, -7], [8.5, -1.5]];
+  mesh(extrude(poly(fl), 2, 7), M.zinc, gate);
+  mesh(extrude(poly(fl), 2, -9), M.zinc, gate);
+  boxAt(2, 100, 18, 6.3, 44, 0, M.zinc, gate);
+  cylAt(2.3, 19, -3.2, 103, 0, M.rivet, gate);
+  [9.6, -9.6].forEach(z => { const s = mesh(new THREE.SphereGeometry(3.2, 20, 12), M.rivet, gate); s.scale.z = 0.4; s.position.set(-3.2, 103, z); });
+  addMagnet(gate);
+})();
+
+const lock = new THREE.Group(); lock.position.set(L.x, L.y, 0); lock.rotation.z = LOCK_REST; hook.add(lock);
+(function buildLock() {
+  const fl = [[8.5, -2], [8, 6], [5.5, 28], [4, 56], [3.4, 80], [2, 84.5], [-1.5, 85.5], [-5, 83], [-6, 56], [-7, 10], [-8.5, 0], [-7, -7], [-2, -9.5], [3, -9.5], [6.5, -7]];
+  mesh(extrude(poly(fl), 2, 7), M.zinc, lock);
+  mesh(extrude(poly(fl), 2, -9), M.zinc, lock);
+  boxAt(2, 80, 18, -6.6, 44, 0, M.zinc, lock);
+  boxAt(2.6, 38, 22, -7.4, 63, 0, M.zinc, lock);
+  [49, 56, 63, 70, 77].forEach(y => boxAt(1.4, 2.4, 20, -9.2, y, 0, M.zinc, lock));
+  addMagnet(lock);
+})();
+
+/* scaffold tube, rope and the lump of grit that jams the gate */
+cylAt(24.3, 110, 22, 183, 0, M.tube, hook, 56);
+[55.2, -55.2].forEach(z => cylAt(21.3, 0.6, 22, 183, z, M.dark, hook, 48));
+(function buildRope() {
+  const pts = [[-64, 5], [-42, 9], [-23, 12.5], [-8, 11], [-1.5, 4.5], [-1.5, -4.5], [-8, -11], [-23, -12.5], [-42, -9], [-64, -5]];
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(0, p[0], p[1])), false, 'centripetal');
+  mesh(new THREE.TubeGeometry(curve, 90, 5, 14, false), M.rope, hook);
+  mesh(new THREE.CylinderGeometry(9, 9, 36, 28), M.sleeve, hook).position.set(0, -80, 0);
+  mesh(new THREE.CylinderGeometry(5.5, 5.5, 130, 20), M.rope, hook).position.set(0, -162, 0);
+})();
+const grit = new THREE.Group(); grit.position.set(56.5, 131, 0); hook.add(grit);
+[[0, 0, 0, 3.3], [-2.6, -1.8, 2.2, 2.3], [1.2, -2.6, -2.6, 2.1], [-1.5, 1.6, -1.8, 1.8]].forEach(p => {
+  mesh(new THREE.IcosahedronGeometry(p[3], 0), M.grit, grit).position.set(p[0], p[1], p[2]);
+});
+grit.scale.setScalar(0.001);
+
+/* ---------- the sensor pod ---------- */
+const pod = new THREE.Group(); hook.add(pod);
+const gTub = new THREE.Group(), gPcb = new THREE.Group(), gGasket = new THREE.Group(), gCover = new THREE.Group(), gBolts = new THREE.Group(), gBack = new THREE.Group();
+[gTub, gPcb, gGasket, gCover, gBolts, gBack].forEach(g => pod.add(g));
+const POD = [[-24, 15], [31, 15], [40, 68], [-27, 68]];
+const sensorRings = [];
+let logo, slot, idPlate;
+
+(function buildPod() {
+  const outer = () => roundedPoly(POD, 7);
+  // tub: floor, walls, bolt standoffs and the two bridges that tie it to the back plate
+  mesh(extrude(outer(), 1.5, 12.5), M.shell, gTub);
+  const wall = outer(); wall.holes.push(roundedPoly(insetPoly(POD, 2.2), 5));
+  mesh(extrude(wall, 7, 14), M.shell, gTub);
+  cylAt(5.6, 7.2, G.x, G.y, 17.6, M.shell, gTub);
+  cylAt(5.6, 7.2, L.x, L.y, 17.6, M.shell, gTub);
+  boxAt(5.5, 5.5, 25, -18.25, 20.25, 0, M.shell, gTub);
+  boxAt(8, 5.5, 25, 21, 20.25, 0, M.shell, gTub);
+
+  // gasket on the rim of the tub
+  const gk = roundedPoly(insetPoly(POD, 0.6), 6.5); gk.holes.push(roundedPoly(insetPoly(POD, 1.7), 5.5));
+  mesh(extrude(gk, 0.2, 21), M.gasket, gGasket);
+
+  // circuit board
+  const B = { x0: -25, x1: 38, y0: 17, y1: 66 }, S = 16;
+  const px = x => (x - B.x0) * S, py = y => (B.y1 - y) * S;
+  const pcbTex = canvasTex((B.x1 - B.x0) * S, (B.y1 - B.y0) * S, (g, w, h) => {
+    g.fillStyle = '#1F6742'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#37A871'; g.lineWidth = 3; g.lineJoin = 'round';
+    const trace = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(px(p[0]), py(p[1])) : g.moveTo(px(p[0]), py(p[1]))); g.stroke(); };
+    trace([[17.2, 50.3], [17.2, 44.5], [21, 41], [23, 41]]);
+    trace([[15.8, 50.3], [13, 47], [13, 43.5], [20, 39], [23, 39]]);
+    trace([[-14.6, 44.6], [-14.6, 40], [-10, 22], [14, 22], [21, 27]]);
+    trace([[-13, 44.6], [-11, 41], [-8, 21], [15, 21], [22, 26]]);
+    trace([[-4, 40.5], [0, 43], [8, 44], [20, 37]]);
+    trace([[9.5, 58], [12, 62.5], [27, 62.5], [29, 60]]);
+    trace([[-10, 60], [-16, 62.5], [-19, 60.5]]);
+    trace([[-18, 26], [-18, 40]]);
+    trace([[20, 24.5], [22, 28]]);
+    g.fillStyle = '#C9A646';
+    [[-6, 20.2], [-3, 20.2], [0, 20.2], [3, 20.2], [6, 20.2]].forEach(p => { g.beginPath(); g.arc(px(p[0]), py(p[1]), 0.85 * S, 0, 7); g.fill(); });
+    g.strokeStyle = '#C9A646'; g.lineWidth = 1.1 * S;
+    [[G.x, G.y], [L.x, L.y]].forEach(p => { g.beginPath(); g.arc(px(p[0]), py(p[1]), 6.4 * S, 0, 7); g.stroke(); });
+    g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2.5;
+    [[17.2, 50.3], [-14.6, 44.6]].forEach(p => { g.beginPath(); g.arc(px(p[0]), py(p[1]), 4.6 * S, 0, 7); g.stroke(); });
+    g.beginPath(); g.arc(px(0), py(54), 10.9 * S, 0, 7); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = '600 26px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('U2 GATE', px(26), py(46.5));
+    g.fillText('U3 LOCK', px(-15), py(52.5));
+    g.fillText('U1', px(31.5), py(27));
+    g.fillText('ANT', px(31.5), py(38.5));
+    g.fillText('TP', px(-9.5), py(20.2));
+    g.fillText('HOOKT POD A', px(5), py(25));
+  });
+  pcbTex.wrapS = pcbTex.wrapT = THREE.ClampToEdgeWrapping;
+  pcbTex.repeat.set(1 / (B.x1 - B.x0), 1 / (B.y1 - B.y0));
+  pcbTex.offset.set(-B.x0 / (B.x1 - B.x0), -B.y0 / (B.y1 - B.y0));
+  const pcbTop = std({ map: pcbTex, roughness: 0.5, metalness: 0.1 });
+  mesh(extrude(roundedPoly(insetPoly(POD, 3.6), 4), 1.6, 15), [pcbTop, M.pcbEdge], gPcb);
+  const Z = 16.6;
+  // the two magnetic sensors, each right over a magnet's home position
+  [[17.2, 50.3], [-14.6, 44.6]].forEach(p => {
+    boxAt(3.2, 3.2, 1, p[0], p[1], Z + 0.5, M.ic, gPcb);
+    cylAt(0.35, 0.1, p[0] - 1, p[1] + 1, Z + 1.03, M.ceramic, gPcb, 10);
+    const ring = mesh(new THREE.RingGeometry(4.3, 5.1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false }), gPcb);
+    ring.position.set(p[0], p[1], Z + 1.3); ring.renderOrder = 61; ring.visible = false;
+    sensorRings.push(ring);
+  });
+  // coin cell in its holder
+  cylAt(11, 0.8, 0, 54, Z + 0.4, M.dark, gPcb, 40);
+  const cellTop = std({ metalness: 1, roughness: 0.25, map: canvasTex(256, 256, (g) => {
+    g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = '#A9AEB4'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 104, 0, 7); g.stroke();
+    g.strokeStyle = '#8D939A'; g.lineWidth = 12; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(98, 128); g.lineTo(158, 128); g.moveTo(128, 98); g.lineTo(128, 158); g.stroke();
+  }) });
+  const cellGeo = new THREE.CylinderGeometry(10, 10, 3.2, 48); cellGeo.rotateX(Math.PI / 2);
+  mesh(cellGeo, [M.cell, cellTop, M.cell], gPcb).position.set(0, 54, Z + 2.4);
+  boxAt(3, 5, 1.2, 10.8, 54, Z + 1.6, M.can, gPcb);
+  // radio module with its shield can and chip antenna
+  boxAt(8, 14, 0.8, 24.5, 33, Z + 0.4, M.modulePcb, gPcb);
+  boxAt(7, 8.5, 1.8, 24.5, 31, Z + 1.7, M.can, gPcb);
+  boxAt(5, 2, 1.2, 24.5, 38.3, Z + 1.4, M.ceramic, gPcb);
+  // motion sensor, crystal, light and button
+  boxAt(2.5, 2.5, 0.9, -4, 40.5, Z + 0.45, M.ic, gPcb);
+  boxAt(3.2, 1.5, 0.8, 20, 24.5, Z + 0.4, M.can, gPcb);
+  boxAt(1.6, 0.8, 0.6, -19, 60, Z + 0.3, M.ceramic, gPcb);
+  boxAt(4.5, 4.5, 1.6, 31, 59, Z + 0.8, M.can, gPcb);
+  cylAt(1.2, 1.2, 31, 59, Z + 2.2, M.dark, gPcb, 16);
+  // small passive parts
+  [[-18, 28], [-18, 31.5], [-18, 35], [-17.5, 38.5], [14, 58], [17.5, 58], [21, 58], [24.5, 58], [20, 45], [27, 45]].forEach((p, i) => {
+    boxAt(i < 4 ? 1.6 : 0.8, i < 4 ? 0.8 : 1.6, 0.6, p[0], p[1], Z + 0.3, i % 3 ? M.tan : M.ic, gPcb);
+  });
+
+  // cover with battery door, light, button and name
+  mesh(extrude(outer(), 3, 21.2, 0.8), M.shell, gCover);
+  cylAt(11.5, 1.2, 0, 54, 24.8, M.door, gCover, 48);
+  slot = boxAt(11, 1.4, 0.5, 0, 54, 25.5, M.dark, gCover);
+  const bezel = roundedPoly(insetPoly(POD, 1.6), 5.6); bezel.holes.push(roundedPoly(insetPoly(POD, 2.4), 4.8));
+  mesh(extrude(bezel, 0.3, 24.2), M.door, gCover);
+  const idTex = canvasTex(260, 330, (g, w, h) => {
+    g.fillStyle = '#F2F4F3'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#16211F';
+    let seed = 427; const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const n = 21, c = 220 / n, ox = 20, oy = 20;
+    const finder = (i, j) => (i < 7 && j < 7) || (i >= n - 7 && j < 7) || (i < 7 && j >= n - 7);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { if (!finder(i, j) && rnd() > 0.52) g.fillRect(ox + i * c, oy + j * c, c + 0.5, c + 0.5); }
+    [[0, 0], [n - 7, 0], [0, n - 7]].forEach(f => {
+      g.fillRect(ox + f[0] * c, oy + f[1] * c, 7 * c, 7 * c);
+      g.fillStyle = '#F2F4F3'; g.fillRect(ox + (f[0] + 1) * c, oy + (f[1] + 1) * c, 5 * c, 5 * c);
+      g.fillStyle = '#16211F'; g.fillRect(ox + (f[0] + 2) * c, oy + (f[1] + 2) * c, 3 * c, 3 * c);
+    });
+    g.font = '600 44px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('HK-0427', w / 2, 290);
+  });
+  idPlate = mesh(new THREE.PlaneGeometry(11, 14), new THREE.MeshBasicMaterial({ map: idTex }), gCover);
+  idPlate.position.set(27, 37, 24.27);
+  cylAt(1.6, 6.6, -19, 60, 20.9, M.pipe, gCover, 16);
+  cylAt(2.3, 0.8, -19, 60, 24.5, M.led, gCover, 24);
+  cylAt(3.2, 1.2, 31, 59, 24.8, M.rubber, gCover, 24);
+  [[-18.25, 20.25], [21, 20.25]].forEach(p => {
+    cylAt(2.4, 1.2, p[0], p[1], 24.7, M.rivet, gCover, 20);
+    cylAt(1.1, 0.5, p[0], p[1], 25.2, M.dark, gCover, 6);
+  });
+  const logoTex = canvasTex(512, 150, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#EAF7F3'; g.font = '600 128px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('hookt', w / 2, h / 2 + 6);
+  });
+  logo = mesh(new THREE.PlaneGeometry(22, 6.45), new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false }), gCover);
+  logo.position.set(2, 19.7, 24.26);
+  logo.userData.redraw = () => {
+    const g = logoTex.image.getContext('2d'); g.clearRect(0, 0, 512, 150);
+    g.fillStyle = '#EAF7F3'; g.font = '600 128px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('hookt', 256, 81); logoTex.needsUpdate = true;
+  };
+
+  // pivot bolts: the two pins the gate and lock turn on also hold the pod
+  [[G.x, G.y], [L.x, L.y]].forEach(p => {
+    cylAt(3, 40.5, p[0], p[1], 3.75, M.rivet, gBolts, 24);
+    cylAt(5.6, 3, p[0], p[1], 25.5, M.rivet, gBolts, 32);
+    cylAt(2.8, 0.8, p[0], p[1], 26.8, M.dark, gBolts, 6);
+    cylAt(5.8, 4, p[0], p[1], -18.5, M.rivet, gBack, 6);
+  });
+
+  // back plate
+  mesh(extrude(outer(), 4, -16.5, 0.8), M.back, gBack);
+  [[5.2, 46, 46], [5.9, 54, 48], [6.6, 62, 50]].forEach(r => boxAt(r[2], 2.2, 1.2, r[0], r[1], -17, M.back, gBack));
+})();
+
+/* glow around the status light */
+const glowTex = canvasTex(128, 128, (g) => {
+  const r = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+  r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(0.3, 'rgba(255,255,255,0.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+});
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x33d17a, transparent: true, depthWrite: false, opacity: 0.85 }));
+glow.scale.set(20, 20, 1); glow.position.set(-19, 60, 26.5); gCover.add(glow);
+
+/* ---------- labels ---------- */
+const labelsEl = $('labels'), leadersEl = $('leaders');
+const SVGNS = 'http://www.w3.org/2000/svg';
+const labels = [];
+function addLabel(text, set, side, parent, anchor, at) {
+  const a = new THREE.Object3D(); a.position.set(anchor[0], anchor[1], anchor[2]); parent.add(a);
+  const b = new THREE.Object3D(); b.position.set(at[0], at[1], at[2]); (set === 'in' ? parent : hook).add(b);
+  const el = document.createElement('div'); el.className = 'lab'; el.textContent = text; labelsEl.appendChild(el);
+  const line = document.createElementNS(SVGNS, 'line'); leadersEl.appendChild(line);
+  const dot = document.createElementNS(SVGNS, 'circle'); dot.setAttribute('r', '2.4'); leadersEl.appendChild(dot);
+  labels.push({ el, line, dot, a, b, set, side, w: 0, h: 0 });
+}
+addLabel('Steel body', 'out', -1, hook, [-27, 150, 6], [-62, 168, 0]);
+addLabel('Gate', 'out', 1, gate, [8, 60, 0], [78, 84, 0]);
+addLabel('Lock lever', 'out', -1, lock, [-9, 60, 0], [-64, 96, 0]);
+addLabel('Sensor pod', 'out', 1, gCover, [40, 40, 20], [72, 34, 0]);
+addLabel('Scaffold tube', 'out', 1, hook, [46, 186, 50], [86, 198, 50]);
+addLabel('Gate sensor', 'in', 1, gPcb, [17.2, 50.3, 17.8], [52, 52, 17.8]);
+addLabel('Radio chip', 'in', 1, gPcb, [24.5, 31, 19.3], [52, 30, 19.3]);
+addLabel('Coin cell', 'in', 1, gPcb, [3, 60, 20.7], [22, 79, 20.7]);
+addLabel('Lock sensor', 'in', -1, gPcb, [-14.6, 44.6, 17.8], [-40, 40, 17.8]);
+addLabel('Status light', 'in', -1, gCover, [-19, 60, 25], [-40, 66, 25]);
+
+/* ---------- state ---------- */
+const STATES = [
+  { name: 'Closed and locked', gate: 0, lock: 0 },
+  { name: 'Lock released', gate: 0, lock: 1 },
+  { name: 'Gate open', gate: 1, lock: 1 },
+  { name: 'Gate jammed open', gate: JAM, lock: 0.5 }
+];
+const SEQ = [[0, 2400], [1, 1100], [2, 1800], [3, 3200]];
+const cur = { gate: 0, lock: 0, explode: 0, inside: 0 };
+let target = 0, auto = !reduceMotion, seqIndex = 0, seqClock = 0;
+let inside = false, apart = false, labelsOn = true, viewName = 'hook';
+const shellMats = [M.shell, M.door];
+
+function setState(i, fromUser) {
+  target = i;
+  if (fromUser) setAuto(false);
+  for (let k = 0; k < 4; k++) $('st' + k).setAttribute('aria-pressed', String(k === i));
+}
+function setAuto(on) {
+  auto = on; $('swPlay').setAttribute('aria-pressed', String(on));
+  if (on) { seqIndex = SEQ.findIndex(s => s[0] === target); if (seqIndex < 0) seqIndex = 0; seqClock = 0; }
+}
+function applyShell() {
+  const see = inside && !apart;
+  shellMats.forEach(m => { m.transparent = see; m.opacity = see ? 0.16 : 1; m.depthWrite = !see; m.needsUpdate = true; });
+  logo.visible = !see; slot.visible = !see; idPlate.visible = !see;
+  const marks = inside || apart;
+  xray.forEach(m => { m.visible = marks; });
+  sensorRings.forEach(r => { r.visible = marks; });
+}
+function setInside(on) { inside = on; $('swInside').setAttribute('aria-pressed', String(on)); applyShell(); if (on) setView('pod'); }
+function setApart(on) { apart = on; $('swApart').setAttribute('aria-pressed', String(on)); applyShell(); setView(on ? 'apart' : 'pod'); }
+function setLabels(on) { labelsOn = on; $('swLabels').setAttribute('aria-pressed', String(on)); }
+
+/* ---------- camera ---------- */
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 70; controls.maxDistance = 1600;
+const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+function viewPose(name) {
+  const fit = (h, w) => Math.max(h / (2 * tanHalf), w / (2 * tanHalf * camera.aspect));
+  if (name === 'pod') return { t: new THREE.Vector3(6, 43, 8), d: fit(92, 150), az: 0.42, el: 0.12 };
+  if (name === 'apart') return { t: new THREE.Vector3(6, 43, 14), d: fit(100, 168), az: 0.95, el: 0.28 };
+  return { t: new THREE.Vector3(10, 110, 0), d: fit(278, 216), az: 0.42, el: 0.08 };
+}
+function poseToPosition(p) {
+  return new THREE.Vector3(p.t.x + p.d * Math.sin(p.az) * Math.cos(p.el), p.t.y + p.d * Math.sin(p.el), p.t.z + p.d * Math.cos(p.az) * Math.cos(p.el));
+}
+let tween = null;
+function setView(name, instant) {
+  viewName = name;
+  $('vwHook').setAttribute('aria-pressed', String(name === 'hook'));
+  $('vwPod').setAttribute('aria-pressed', String(name !== 'hook'));
+  const p = viewPose(name), to = poseToPosition(p);
+  if (instant || reduceMotion) { camera.position.copy(to); controls.target.copy(p.t); controls.update(); tween = null; return; }
+  tween = { t: 0, p0: camera.position.clone(), p1: to, c0: controls.target.clone(), c1: p.t };
+}
+
+/* ---------- frame ---------- */
+const tagEl = $('tag'), readGate = $('readGate'), readLock = $('readLock');
+const v3 = new THREE.Vector3();
+let stageW = 1, stageH = 1, lastTag = '', lastGate = '', lastLock = '', blink = 0;
+function resize() {
+  const r = stage.getBoundingClientRect();
+  stageW = Math.max(1, Math.round(r.width)); stageH = Math.max(1, Math.round(r.height));
+  renderer.setSize(stageW, stageH, false);
+  camera.aspect = stageW / stageH; camera.updateProjectionMatrix();
+  leadersEl.setAttribute('viewBox', '0 0 ' + stageW + ' ' + stageH);
+  labels.forEach(l => { l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; });
+}
+function project(obj) {
+  obj.getWorldPosition(v3); v3.project(camera);
+  return { x: (v3.x * 0.5 + 0.5) * stageW, y: (-v3.y * 0.5 + 0.5) * stageH, ok: v3.z < 1 && v3.z > -1 };
+}
+function updateLabels() {
+  const want = (inside || apart) ? 'in' : 'out';
+  for (const l of labels) {
+    const show = labelsOn && l.set === want;
+    if (!show) { l.el.style.display = 'none'; l.line.style.display = 'none'; l.dot.style.display = 'none'; continue; }
+    const a = project(l.a), b = project(l.b);
+    if (!a.ok || !b.ok || a.x < 0 || a.x > stageW || a.y < 0 || a.y > stageH) { l.el.style.display = 'none'; l.line.style.display = 'none'; l.dot.style.display = 'none'; continue; }
+    if (!l.w) { l.el.style.display = ''; l.w = l.el.offsetWidth; l.h = l.el.offsetHeight; }
+    let left = l.side > 0 ? b.x : b.x - l.w;
+    left = Math.min(Math.max(left, 6), stageW - l.w - 6);
+    const top = Math.min(Math.max(b.y - l.h / 2, 6), stageH - l.h - 6);
+    l.el.style.display = ''; l.line.style.display = ''; l.dot.style.display = '';
+    l.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)';
+    const ex = l.side > 0 ? left : left + l.w, ey = top + l.h / 2;
+    l.line.setAttribute('x1', a.x.toFixed(1)); l.line.setAttribute('y1', a.y.toFixed(1));
+    l.line.setAttribute('x2', ex.toFixed(1)); l.line.setAttribute('y2', ey.toFixed(1));
+    l.dot.setAttribute('cx', a.x.toFixed(1)); l.dot.setAttribute('cy', a.y.toFixed(1));
+  }
+}
+const approach = (v, to, dt, rate) => { const n = v + (to - v) * (1 - Math.exp(-dt * rate)); return Math.abs(to - n) < 0.0008 ? to : n; };
+function step(dt) {
+  if (auto) {
+    seqClock += dt * 1000;
+    if (seqClock >= SEQ[seqIndex][1]) { seqClock = 0; seqIndex = (seqIndex + 1) % SEQ.length; setState(SEQ[seqIndex][0], false); }
+  }
+  const s = STATES[target];
+  cur.gate = approach(cur.gate, s.gate, dt, 7);
+  cur.lock = approach(cur.lock, s.lock, dt, 10);
+  cur.explode = approach(cur.explode, apart ? 1 : 0, dt, 6);
+  gate.rotation.z = GATE_REST + cur.gate * GATE_OPEN;
+  lock.rotation.z = LOCK_REST - cur.lock * LOCK_SQUEEZE;
+  const e = cur.explode;
+  gCover.position.z = 30 * e; gGasket.position.z = 23 * e; gPcb.position.z = 13 * e; gBolts.position.z = 44 * e; gBack.position.z = -14 * e;
+  grit.scale.setScalar(approach(grit.scale.x, target === 3 ? 1 : 0.001, dt, 9));
+
+  const ok = cur.gate < 0.004 && cur.lock < 0.02;
+  blink += dt;
+  const on = ok || target !== 3 || Math.floor(blink * 4) % 2 === 0;
+  const col = ok ? 0x33d17a : 0xff4a3d;
+  M.led.color.setHex(col); M.led.emissive.setHex(col); M.led.emissiveIntensity = on ? 2.2 : 0.2;
+  glow.material.color.setHex(col); glow.material.opacity = on ? 0.85 : 0.1;
+
+  const name = STATES[target].name;
+  if (name !== lastTag) { lastTag = name; tagEl.textContent = name; }
+  tagEl.classList.toggle('bad', !ok);
+  const deg = cur.gate * GATE_SWING_DEG, gap = 2 * 103 * Math.sin(THREE.MathUtils.degToRad(deg) / 2);
+  const gt = deg < 0.2 ? 'Gate closed' : 'Gate ' + deg.toFixed(0) + '° open, ' + gap.toFixed(0) + ' mm from the nose';
+  if (gt !== lastGate) { lastGate = gt; readGate.textContent = gt; }
+  const lt = cur.lock < 0.03 ? 'Lock engaged' : (cur.lock > 0.9 ? 'Lock released' : 'Lock not back in place');
+  if (lt !== lastLock) { lastLock = lt; readLock.textContent = lt; }
+
+  if (tween) {
+    tween.t = Math.min(1, tween.t + dt / 0.75);
+    const k = tween.t * tween.t * (3 - 2 * tween.t);
+    camera.position.lerpVectors(tween.p0, tween.p1, k); controls.target.lerpVectors(tween.c0, tween.c1, k);
+    if (tween.t >= 1) tween = null;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  updateLabels();
+}
+
+/* ---------- wiring ---------- */
+$('states').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) setState(Number(b.dataset.state), true); });
+$('views').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.view === 'hook') { if (apart) { apart = false; $('swApart').setAttribute('aria-pressed', 'false'); applyShell(); } setView('hook'); }
+  else setView(apart ? 'apart' : 'pod');
+});
+$('swPlay').addEventListener('click', () => setAuto(!auto));
+$('swInside').addEventListener('click', () => setInside(!inside));
+$('swApart').addEventListener('click', () => setApart(!apart));
+$('swLabels').addEventListener('click', () => setLabels(!labelsOn));
+canvas.addEventListener('pointerdown', () => { tween = null; $('hint').style.display = 'none'; }, { passive: true });
+
+resize();
+setView('hook', true);
+setAuto(auto);
+applyShell();
+if (window.ResizeObserver) new ResizeObserver(() => { resize(); }).observe(stage); else window.addEventListener('resize', resize);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { logo.userData.redraw(); labels.forEach(l => { l.w = 0; }); });
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  step(dt);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* small hook for checking the model from a script */
+window.hookt = {
+  ready: true,
+  pose(o) {
+    setAuto(false);
+    if (o.state !== undefined) { setState(o.state, false); cur.gate = STATES[o.state].gate; cur.lock = STATES[o.state].lock; grit.scale.setScalar(o.state === 3 ? 1 : 0.001); }
+    if (o.inside !== undefined) { inside = o.inside; $('swInside').setAttribute('aria-pressed', String(inside)); }
+    if (o.apart !== undefined) { apart = o.apart; $('swApart').setAttribute('aria-pressed', String(apart)); cur.explode = apart ? 1 : 0; }
+    if (o.labels !== undefined) setLabels(o.labels);
+    applyShell();
+    const p = viewPose(o.view || 'hook');
+    if (o.az !== undefined) p.az = o.az;
+    if (o.el !== undefined) p.el = o.el;
+    if (o.zoom) p.d /= o.zoom;
+    if (o.target) p.t.set(o.target[0], o.target[1], o.target[2]);
+    viewName = o.view || 'hook';
+    camera.position.copy(poseToPosition(p)); controls.target.copy(p.t); tween = null;
+    blink = 0; step(0); step(0);
+  }
+};
+</script>
+</body>
+</html>
